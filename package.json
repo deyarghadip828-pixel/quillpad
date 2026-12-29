@@ -1,0 +1,14 @@
+{
+  "name": "quillpad",
+  "version": "1.0.0",
+  "description": "Distraction-free stylus writing & note-taking web app with hardware and heuristic palm rejection.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

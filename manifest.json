@@ -1,0 +1,18 @@
+{
+  "name": "QuillPad — Stylus Writing",
+  "short_name": "QuillPad",
+  "description": "Write naturally with a stylus and smart palm rejection. Offline-ready digital notebook.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ebe8e2",
+  "theme_color": "#1e293b",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#e9e6e0" id="themeColorMeta" />
+  <meta
+    name="description"
+    content="Write naturally with a stylus and smart palm rejection. Distraction-free digital notebook with pressure sensitivity, paper templates, and offline saving."
+  />
+  <title>QuillPad — Stylus Writing with Palm Rejection</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+  <link rel="apple-touch-icon" href="/icons/icon.svg" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="app" class="app" data-theme="light">
+    <!-- Full-bleed interactive paper stage -->
+    <main id="stage" class="stage" aria-label="Writing canvas">
+      <div id="sheet" class="sheet">
+        <canvas id="bgCanvas" class="sheet-canvas" aria-hidden="true"></canvas>
+        <canvas id="inkCanvas" class="sheet-canvas" aria-hidden="true"></canvas>
+        <canvas id="activeCanvas" class="sheet-canvas active-layer"></canvas>
+      </div>
+      <!-- Translucent pulse rings showing rejected palm touches when enabled -->
+      <div id="ghostLayer" class="ghost-layer" aria-hidden="true"></div>
+      <!-- Custom subtle brush / eraser cursor preview -->
+      <div id="cursorRing" class="cursor-ring" aria-hidden="true"></div>
+    </main>
+
+    <!-- Floating Top Bar -->
+    <header class="top-bar" role="toolbar" aria-label="Document controls">
+      <div class="bar-group pill-surface">
+        <button id="drawerBtn" class="icon-btn" title="Notebooks &amp; Pages" aria-label="Notebooks &amp; Pages">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="16" rx="2.5"></rect>
+            <line x1="9" y1="4" x2="9" y2="20"></line>
+          </svg>
+        </button>
+        <div class="brand-divider"></div>
+        <input
+          id="notebookTitleInput"
+          class="title-input"
+          type="text"
+          value="Quick Notes"
+          maxlength="48"
+          aria-label="Notebook title"
+          title="Rename notebook"
+        />
+      </div>
+
+      <div class="bar-group pill-surface center-group">
+        <button id="undoBtn" class="icon-btn" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 14L4 9l5-5"></path>
+            <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+          </svg>
+        </button>
+        <button id="redoBtn" class="icon-btn" title="Redo (Ctrl+Y)" aria-label="Redo" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 14l5-5-5-5"></path>
+            <path d="M4 20v-7a4 4 0 0 1 4-4h12"></path>
+          </svg>
+        </button>
+        <div class="brand-divider"></div>
+        <button id="prevPageBtn" class="icon-btn compact" title="Previous page" aria-label="Previous page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </button>
+        <span id="pageIndicator" class="page-indicator" title="Current page">1 / 1</span>
+        <button id="nextPageBtn" class="icon-btn compact" title="Next page" aria-label="Next page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+        <button id="addPageBtn" class="icon-btn compact" title="Add page" aria-label="Add page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="bar-group pill-surface">
+        <button
+          id="palmBtn"
+          class="palm-pill"
+          title="Palm Rejection Settings"
+          aria-expanded="false"
+          aria-controls="palmPopover"
+        >
+          <span class="palm-dot" id="palmDot"></span>
+          <span class="palm-label" id="palmLabel">Auto Ready</span>
+          <span class="palm-count hidden" id="palmCount">0</span>
+        </button>
+        <div class="brand-divider"></div>
+        <button
+          id="paperBtn"
+          class="icon-btn"
+          title="Paper Template &amp; Theme"
+          aria-label="Paper Template &amp; Theme"
+          aria-expanded="false"
+          aria-controls="paperPopover"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="8" y1="13" x2="16" y2="13"></line>
+            <line x1="8" y1="17" x2="16" y2="17"></line>
+          </svg>
+        </button>
+        <button
+          id="exportBtn"
+          class="icon-btn"
+          title="Export &amp; Print"
+          aria-label="Export &amp; Print"
+          aria-expanded="false"
+          aria-controls="exportPopover"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+        </button>
+        <button id="fullscreenBtn" class="icon-btn hide-xs" title="Toggle Fullscreen" aria-label="Toggle Fullscreen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <polyline points="9 21 3 21 3 15"></polyline>
+            <line x1="21" y1="3" x2="14" y2="10"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Palm Rejection Popover -->
+    <section id="palmPopover" class="popover palm-popover hidden" aria-label="Palm Rejection Settings">
+      <div class="popover-head">
+        <div>
+          <h3>Palm Guard</h3>
+          <p class="muted">Block wrist &amp; palm marks while writing</p>
+        </div>
+        <button class="icon-btn compact close-popover" data-close="palmPopover" aria-label="Close">×</button>
+      </div>
+
+      <div class="segmented" role="radiogroup" aria-label="Palm rejection mode">
+        <button class="seg-btn active" data-palm-mode="auto">Smart Auto</button>
+        <button class="seg-btn" data-palm-mode="pen-only">Pen Only</button>
+        <button class="seg-btn" data-palm-mode="all">Touch + Pen</button>
+      </div>
+      <p id="palmModeHint" class="mode-hint">
+        Draws with touch until a stylus is detected, then automatically locks single-finger touch out while keeping 2-finger pinch zoom.
+      </p>
+
+      <div class="control-row">
+        <label for="palmThreshold">Palm size threshold</label>
+        <span id="palmThresholdVal" class="value-chip">32 px</span>
+      </div>
+      <input id="palmThreshold" type="range" min="16" max="60" step="2" value="32" />
+
+      <div class="control-row">
+        <label for="cooldownMs">Lift cooldown</label>
+        <span id="cooldownMsVal" class="value-chip">420 ms</span>
+      </div>
+      <input id="cooldownMs" type="range" min="100" max="1000" step="40" value="420" />
+
+      <div class="toggle-list">
+        <label class="toggle-item">
+          <span>2-finger pinch zoom &amp; pan</span>
+          <input type="checkbox" id="togglePinch" checked />
+        </label>
+        <label class="toggle-item">
+          <span>2-finger tap undo / 3-finger redo</span>
+          <input type="checkbox" id="toggleTapUndo" checked />
+        </label>
+        <label class="toggle-item">
+          <span>Allow mouse in Pen Only mode</span>
+          <input type="checkbox" id="toggleAllowMouse" checked />
+        </label>
+        <label class="toggle-item">
+          <span>Show palm rejection ripple</span>
+          <input type="checkbox" id="toggleGhosts" checked />
+        </label>
+      </div>
+
+      <div class="telemetry-card">
+        <div class="telemetry-grid">
+          <div><span class="t-label">Input</span><strong id="telType">—</strong></div>
+          <div><span class="t-label">Pressure</span><strong id="telPressure">0%</strong></div>
+          <div><span class="t-label">Tilt</span><strong id="telTilt">0°, 0°</strong></div>
+          <div><span class="t-label">Contact</span><strong id="telSize">0×0</strong></div>
+        </div>
+        <div class="pressure-track"><div id="telPressureBar" class="pressure-fill"></div></div>
+        <div class="telemetry-footer">
+          <span id="telRejected">Blocked palms: 0</span>
+          <button id="resetStylusBtn" class="text-btn">Reset stylus lock</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Paper Template & Theme Popover -->
+    <section id="paperPopover" class="popover paper-popover hidden" aria-label="Paper settings">
+      <div class="popover-head">
+        <h3>Paper &amp; Layout</h3>
+        <button class="icon-btn compact close-popover" data-close="paperPopover" aria-label="Close">×</button>
+      </div>
+
+      <div class="section-label">Template</div>
+      <div class="template-grid">
+        <button class="template-btn" data-template="blank">
+          <span class="tpl-preview tpl-blank"></span><span>Blank</span>
+        </button>
+        <button class="template-btn active" data-template="ruled">
+          <span class="tpl-preview tpl-ruled"></span><span>Ruled</span>
+        </button>
+        <button class="template-btn" data-template="wide-ruled">
+          <span class="tpl-preview tpl-wide-ruled"></span><span>Wide</span>
+        </button>
+        <button class="template-btn" data-template="grid">
+          <span class="tpl-preview tpl-grid"></span><span>Grid</span>
+        </button>
+        <button class="template-btn" data-template="dots">
+          <span class="tpl-preview tpl-dots"></span><span>Dots</span>
+        </button>
+        <button class="template-btn" data-template="cornell">
+          <span class="tpl-preview tpl-cornell"></span><span>Cornell</span>
+        </button>
+      </div>
+
+      <div class="section-label">Paper Theme</div>
+      <div class="theme-grid">
+        <button class="theme-btn active" data-theme-choice="light">
+          <span class="swatch-paper" style="background:#ffffff"></span>White
+        </button>
+        <button class="theme-btn" data-theme-choice="cream">
+          <span class="swatch-paper" style="background:#fbf5e6"></span>Cream
+        </button>
+        <button class="theme-btn" data-theme-choice="sage">
+          <span class="swatch-paper" style="background:#eff5f0"></span>Sage
+        </button>
+        <button class="theme-btn" data-theme-choice="dark">
+          <span class="swatch-paper" style="background:#181d26"></span>Slate
+        </button>
+      </div>
+
+      <div class="section-label">Page Size</div>
+      <div class="segmented" role="radiogroup" aria-label="Page size">
+        <button class="seg-btn active" data-size="portrait">Portrait</button>
+        <button class="seg-btn" data-size="landscape">Landscape</button>
+        <button class="seg-btn" data-size="wide">Wide</button>
+      </div>
+    </section>
+
+    <!-- Export Popover -->
+    <section id="exportPopover" class="popover export-popover hidden" aria-label="Export options">
+      <div class="popover-head">
+        <h3>Export &amp; Backup</h3>
+        <button class="icon-btn compact close-popover" data-close="exportPopover" aria-label="Close">×</button>
+      </div>
+      <div class="export-list">
+        <button id="exportPngBtn" class="menu-btn">
+          <strong>Export PNG</strong><span>Current page with paper lines (2× crisp)</span>
+        </button>
+        <button id="exportPngClearBtn" class="menu-btn">
+          <strong>Export Transparent PNG</strong><span>Ink only, no background</span>
+        </button>
+        <button id="exportSvgBtn" class="menu-btn">
+          <strong>Export SVG Vector</strong><span>Scalable vector paths</span>
+        </button>
+        <button id="printBtn" class="menu-btn">
+          <strong>Print / Save as PDF</strong><span>Open print-ready page preview</span>
+        </button>
+        <div class="menu-sep"></div>
+        <button id="exportJsonBtn" class="menu-btn">
+          <strong>Download Notebook Backup</strong><span>Save all pages as .quillpad.json</span>
+        </button>
+        <label class="menu-btn file-label">
+          <strong>Import Notebook Backup</strong><span>Load a .quillpad.json file</span>
+          <input id="importJsonInput" type="file" accept=".json,application/json" hidden />
+        </label>
+      </div>
+    </section>
+
+    <!-- Brush Size Popover -->
+    <section id="sizePopover" class="popover size-popover hidden" aria-label="Brush size">
+      <div class="control-row">
+        <label for="strokeSizeInput">Stroke thickness</label>
+        <span id="strokeSizeVal" class="value-chip">3.2 px</span>
+      </div>
+      <input id="strokeSizeInput" type="range" min="1" max="20" step="0.5" value="3.2" />
+      <div class="size-presets">
+        <button class="size-dot-btn" data-size-preset="1.5" title="Fine"><span style="width:4px;height:4px"></span></button>
+        <button class="size-dot-btn active" data-size-preset="3.2" title="Medium"><span style="width:8px;height:8px"></span></button>
+        <button class="size-dot-btn" data-size-preset="5.5" title="Bold"><span style="width:12px;height:12px"></span></button>
+        <button class="size-dot-btn" data-size-preset="9" title="Thick"><span style="width:16px;height:16px"></span></button>
+      </div>
+      <div id="eraserModeWrap" class="hidden">
+        <div class="section-label">Eraser Mode</div>
+        <div class="segmented">
+          <button class="seg-btn active" data-eraser-mode="stroke">Whole Stroke</button>
+          <button class="seg-btn" data-eraser-mode="precision">Precision</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Notebooks & Pages Slide-Over Drawer -->
+    <div id="drawerBackdrop" class="drawer-backdrop hidden"></div>
+    <aside id="drawer" class="drawer hidden" aria-label="Notebooks and pages">
+      <div class="drawer-head">
+        <div class="brand-lockup">
+          <img src="/icons/icon.svg" alt="" width="28" height="28" />
+          <div>
+            <strong>QuillPad</strong>
+            <span class="saved-badge" id="saveStatus">Saved locally</span>
+          </div>
+        </div>
+        <button id="closeDrawerBtn" class="icon-btn compact" aria-label="Close drawer">×</button>
+      </div>
+
+      <div class="drawer-section">
+        <div class="drawer-section-head">
+          <span>Notebooks</span>
+          <button id="newNotebookBtn" class="text-btn">+ New</button>
+        </div>
+        <div id="notebookList" class="notebook-list"></div>
+      </div>
+
+      <div class="drawer-section flex-grow">
+        <div class="drawer-section-head">
+          <span>Pages</span>
+          <div class="inline-actions">
+            <button id="dupPageBtn" class="text-btn">Duplicate</button>
+            <button id="drawerAddPageBtn" class="text-btn">+ Page</button>
+          </div>
+        </div>
+        <div id="pageList" class="page-list"></div>
+      </div>
+    </aside>
+
+    <!-- Floating Bottom Writing Toolbar -->
+    <nav class="tool-dock pill-surface" aria-label="Writing tools">
+      <div class="tool-group">
+        <button class="tool-btn active" data-tool="pen" title="Pen (P)" aria-label="Pen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+          </svg>
+          <span>Pen</span>
+        </button>
+        <button class="tool-btn" data-tool="fountain" title="Fountain Pen (F)" aria-label="Fountain Pen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 19l7-7 3 3-7 7-3-3z"></path>
+            <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path>
+            <circle cx="11" cy="11" r="1.5"></circle>
+          </svg>
+          <span>Fountain</span>
+        </button>
+        <button class="tool-btn" data-tool="pencil" title="Pencil (C)" aria-label="Pencil">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"></path>
+            <path d="m15 5 4 4"></path>
+          </svg>
+          <span>Pencil</span>
+        </button>
+        <button class="tool-btn" data-tool="highlighter" title="Highlighter (H)" aria-label="Highlighter">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m9 11-6 6v3h9l3-3"></path>
+            <path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"></path>
+          </svg>
+          <span>Marker</span>
+        </button>
+        <button class="tool-btn" data-tool="eraser" title="Eraser (E)" aria-label="Eraser">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"></path>
+            <path d="M22 21H7"></path>
+            <path d="m5 11 9 9"></path>
+          </svg>
+          <span>Eraser</span>
+        </button>
+        <button class="tool-btn" data-tool="pan" title="Pan / Move (Space)" aria-label="Pan">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 11V6a2 2 0 0 0-4 0"></path>
+            <path d="M14 10V4a2 2 0 0 0-4 0v6"></path>
+            <path d="M10 10.5V6a2 2 0 0 0-4 0v8"></path>
+            <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path>
+          </svg>
+          <span>Pan</span>
+        </button>
+      </div>
+
+      <div class="dock-divider"></div>
+
+      <div id="colorPalette" class="color-palette" role="group" aria-label="Ink colors"></div>
+
+      <div class="dock-divider"></div>
+
+      <button
+        id="sizeBtn"
+        class="size-trigger"
+        title="Brush thickness &amp; eraser mode"
+        aria-expanded="false"
+        aria-controls="sizePopover"
+      >
+        <span id="sizePreviewDot" class="size-preview-dot"></span>
+      </button>
+
+      <button id="clearPageBtn" class="icon-btn danger-hover" title="Clear current page (undoable)" aria-label="Clear page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+          <path d="M10 11v6"></path>
+          <path d="M14 11v6"></path>
+          <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+        </svg>
+      </button>
+    </nav>
+
+    <!-- Corner Zoom Control Pill -->
+    <div class="zoom-pill pill-surface" role="group" aria-label="Zoom controls">
+      <button id="zoomOutBtn" class="icon-btn compact" title="Zoom out" aria-label="Zoom out">−</button>
+      <button id="zoomFitBtn" class="zoom-label" title="Fit page to screen">100%</button>
+      <button id="zoomInBtn" class="icon-btn compact" title="Zoom in" aria-label="Zoom in">+</button>
+    </div>
+
+    <!-- Subtle Toast Notification -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
